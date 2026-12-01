@@ -1,48 +1,26 @@
 use std::collections::HashMap;
 
-fn parse_ids(input: &str) -> HashMap<u64, u32> {
-    let ids: Vec<u64> = input
-        .split_whitespace()
-        .map(|n| n.parse().unwrap())
-        .collect();
-    let mut counts: HashMap<u64, u32> = HashMap::new();
-
-    for id in ids {
+fn parse_ids(input: &str) -> Vec<(u64, u32)> {
+    let mut counts = HashMap::new();
+    for id in input.split_whitespace().map(|n| n.parse().unwrap()) {
         *counts.entry(id).or_insert(0) += 1;
     }
-    counts
-}
-
-fn pop_mode(counts: &mut HashMap<u64, u32>) -> u64 {
-    let mode = *counts.iter().max_by_key(|&(_, v)| v).unwrap().0;
-    counts.remove_entry(&mode);
-    mode
-}
-
-fn pop_antimode(counts: &mut HashMap<u64, u32>) -> u64 {
-    let antimode = *counts.iter().min_by_key(|&(_, v)| v).unwrap().0;
-    counts.remove_entry(&antimode);
-    antimode
+    let mut v: Vec<_> = counts.into_iter().collect();
+    v.sort_by_key(|&(_, c)| c);
+    v
 }
 
 fn part1(input: &str) -> u64 {
-    let mut counts = parse_ids(input);
-    let mut product = 1;
-    for _ in 0..3 {
-        product *= pop_mode(&mut counts)
-    }
-
-    product
+    let counts = parse_ids(input);
+    counts[counts.len() - 3..]
+        .iter()
+        .map(|&(id, _)| id)
+        .product()
 }
 
 fn part2(input: &str) -> u64 {
-    let mut counts = parse_ids(input);
-    let mut product = 1;
-    for _ in 0..3 {
-        product *= pop_antimode(&mut counts)
-    }
-
-    product
+    let counts = parse_ids(input);
+    counts[0..3].iter().map(|&(id, _)| id).product()
 }
 
 fn main() {
