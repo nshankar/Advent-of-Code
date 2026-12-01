@@ -1,0 +1,3 @@
+[alias]
+d = "run --release --bin"
+t = "test --bin"
