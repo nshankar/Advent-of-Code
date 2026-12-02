@@ -1,7 +1,6 @@
-use std::collections::HashMap;
 use std::iter;
 
-const fn idx(c: char) -> Option<u64> {
+const fn idx(c: char) -> Option<usize> {
     match c {
         'r' => Some(0),
         'o' => Some(1),
@@ -13,44 +12,38 @@ const fn idx(c: char) -> Option<u64> {
     }
 }
 
+/// Steps forward around the 6-colour wheel from `from` to `to`; a zero step is a full lap.
+fn hop(from: usize, to: usize) -> u64 {
+    match (to + 6 - from) % 6 {
+        0 => 6,
+        d => d as u64,
+    }
+}
+
 fn part1(input: &str) -> u64 {
-    let waypoints: Vec<u64> = iter::once(0)
-        .chain((input).trim().chars().map(|c| idx(c).unwrap()))
+    let waypoints: Vec<usize> = iter::once(0)
+        .chain(input.trim().chars().map(|c| idx(c).unwrap()))
         .collect();
-    waypoints
-        .windows(2)
-        .map(|w| match (w[1] + 6 - w[0]) % 6 {
-            0 => 6,
-            d => d,
-        })
-        .sum()
+    waypoints.windows(2).map(|w| hop(w[0], w[1])).sum()
 }
 
 fn part2(input: &str) -> u64 {
-    let mut counts = HashMap::new();
-    for idx in "roygbv" // ensure we see all the letters at least once
-        .chars()
-        .chain(input.trim().chars())
-        .map(|c| idx(c).unwrap())
-    {
-        *counts.entry(idx).or_insert(-1) += 1;
+    let mut counts = [0u64; 6];
+    for c in input.trim().chars() {
+        counts[idx(c).unwrap()] += 1;
     }
 
     let mut loc = 0;
     let mut dist = 0;
-    while counts.values().any(|&v| v > 0) {
-        for i in 0..6 {
-            let candidate_next_loc = (loc + 6 - i) % 6;
-            if counts[&candidate_next_loc] > 0 {
-                *counts.get_mut(&candidate_next_loc).unwrap() -= 1;
-                dist += match (candidate_next_loc + 6 - loc) % 6 {
-                    0 => 6,
-                    d => d,
-                };
-                loc = candidate_next_loc;
-                break;
-            }
-        }
+    while counts.iter().any(|&n| n > 0) {
+        let next = (1..=6)
+            .rev()
+            .map(|step| (loc + step) % 6)
+            .find(|&next| counts[next] > 0)
+            .unwrap();
+        counts[next] -= 1;
+        dist += hop(loc, next);
+        loc = next;
     }
     dist
 }
