@@ -1,5 +1,4 @@
-use ndarray::Array2;
-use std::cmp;
+use ndarray::{Array2, ArrayView2};
 use std::ops::{Add, Sub};
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -52,49 +51,35 @@ impl Add for Point {
 }
 
 fn parse(input: &str) -> Array2<bool> {
-    // TODO: clean up
-    let lines: Vec<_> = input.split_whitespace().collect();
-    let rows = lines.len();
-    let cols = lines.first().unwrap().len();
-
-    let mut arr = Array2::default((rows, cols));
-
-    for (i, line) in lines.iter().enumerate() {
-        for (j, ch) in line.chars().enumerate() {
-            match ch {
-                '#' => arr[[i, j]] = true,
-                '.' => {}
-                c => panic!("Unexpected character: {c}"),
-            };
-        }
+    let mut rows = 0;
+    let mut cells = Vec::new();
+    for line in input.split_whitespace() {
+        rows += 1;
+        cells.extend(line.chars().map(|c| match c {
+            '#' => true,
+            '.' => false,
+            c => panic!("Unexpected character: {c}"),
+        }));
     }
-
-    arr
+    let cols = cells.len() / rows;
+    Array2::from_shape_vec((rows, cols), cells).unwrap()
 }
 
-fn count_squares_at(idx: [usize; 2], arr: &Array2<bool>) -> u64 {
-    // Count squares in arr assuming idx is the top left for axis aligned squares
-    let (rows, cols) = arr.dim();
-    let max_side_len = cmp::min(rows - idx[0], cols - idx[1]);
-    let mut count = 0;
-
-    for side_len in 1..max_side_len {
-        if arr[idx]
-            && arr[[idx[0] + side_len, idx[1]]]
-            && arr[[idx[0], idx[1] + side_len]]
-            && arr[[idx[0] + side_len, idx[1] + side_len]]
-        {
-            count += 1;
-        }
-    }
-    count
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SquareKind {
+    AxisAligned,
+    Any,
 }
 
-fn count_rotated_squares_at(idx: [usize; 2], arr: &Array2<bool>) -> u64 {
+fn count_squares_at(idx: [usize; 2], arr: ArrayView2<bool>, kind: SquareKind) -> u64 {
+    // Count squares whose top-left corner is idx; `right` is the top-right corner
     let (rows, cols) = arr.dim();
     let mut count = 0;
 
     for i in idx[0]..rows {
+        if kind == SquareKind::AxisAligned && i != idx[0] {
+            continue;
+        }
         for j in idx[1] + 1..cols {
             if arr[[i, j]] {
                 count += is_rotated_square(idx, [i, j], arr) as u64;
@@ -104,7 +89,7 @@ fn count_rotated_squares_at(idx: [usize; 2], arr: &Array2<bool>) -> u64 {
     count
 }
 
-fn is_rotated_square(top: [usize; 2], right: [usize; 2], arr: &Array2<bool>) -> bool {
+fn is_rotated_square(top: [usize; 2], right: [usize; 2], arr: ArrayView2<bool>) -> bool {
     let top = Point::new(top);
     let right = Point::new(right);
     let left = top + (right - top).perp();
@@ -117,30 +102,20 @@ fn is_rotated_square(top: [usize; 2], right: [usize; 2], arr: &Array2<bool>) -> 
 
 fn part1(input: &str) -> u64 {
     let arr = parse(input);
-    let (rows, cols) = arr.dim();
-    let mut squares = 0;
-    for i in 0..rows {
-        for j in 0..cols {
-            if arr[[i, j]] {
-                squares += count_squares_at([i, j], &arr)
-            }
-        }
-    }
-    squares
+    let view = arr.view();
+    view.indexed_iter()
+        .filter(|&(_, &v)| v)
+        .map(|((i, j), _)| count_squares_at([i, j], view, SquareKind::AxisAligned))
+        .sum()
 }
 
 fn part2(input: &str) -> u64 {
     let arr = parse(input);
-    let (rows, cols) = arr.dim();
-    let mut squares = 0;
-    for i in 0..rows {
-        for j in 0..cols {
-            if arr[[i, j]] {
-                squares += count_rotated_squares_at([i, j], &arr)
-            }
-        }
-    }
-    squares
+    let view = arr.view();
+    view.indexed_iter()
+        .filter(|&(_, &v)| v)
+        .map(|((i, j), _)| count_squares_at([i, j], view, SquareKind::Any))
+        .sum()
 }
 
 fn main() {
