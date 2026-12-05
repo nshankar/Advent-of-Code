@@ -1,18 +1,12 @@
 fn instructions(barcode: &[char], n: usize) -> Option<Vec<char>> {
     let mut pattern: Vec<char> = vec!['?'; n];
     for chunk in barcode.chunks(n) {
-        for (i, c) in chunk.iter().enumerate() {
-            match c {
-                '?' => {}
-                _ => {
-                    if pattern[i] == '?' {
-                        pattern[i] = *c;
-                    } else if pattern[i] == *c {
-                        continue;
-                    } else {
-                        return None;
-                    }
-                }
+        for (i, &c) in chunk.iter().enumerate() {
+            match (pattern[i], c) {
+                (_, '?') => {}
+                ('?', new) => pattern[i] = new,
+                (old, new) if old == new => {}
+                _ => return None,
             }
         }
     }
@@ -26,27 +20,22 @@ fn parse(input: &str) -> Vec<Vec<char>> {
         .collect()
 }
 
+fn smallest_pattern_len(barcode: &[char]) -> usize {
+    (1..=barcode.len())
+        .find(|&n| instructions(barcode, n).is_some())
+        .expect("n = barcode.len() always works")
+}
+
 fn part1(input: &str) -> u64 {
-    let mut s = 0;
-    for barcode in parse(input) {
-        for n in 1..barcode.len() + 1 {
-            if instructions(&barcode, n).is_some() {
-                s += n;
-                break;
-            }
-        }
-    }
-    s as u64
+    parse(input)
+        .iter()
+        .map(|barcode| smallest_pattern_len(barcode))
+        .sum::<usize>() as u64
 }
 
 fn part2(input: &str) -> u64 {
-    let barcode: Vec<_> = parse(input).into_iter().flatten().collect();
-    for n in 1..barcode.len() + 1 {
-        if instructions(&barcode, n).is_some() {
-            return n as u64;
-        }
-    }
-    0
+    let barcode: Vec<char> = parse(input).into_iter().flatten().collect();
+    smallest_pattern_len(&barcode) as u64
 }
 
 fn main() {
