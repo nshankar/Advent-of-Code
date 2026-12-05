@@ -19,20 +19,28 @@ mod tests {
     use super::*;
     use indoc::indoc;
 
-    // (input, part 1 answer, part 2 answer)
-    const EXAMPLES: &[(&str, u64, u64)] = &[(
+    // (input, expected) for each part; the two parts can have different examples
+    const EXAMPLES_P1: &[(&str, u64)] = &[(
         indoc! {"
             paste
             example
             here
         "},
         0,
+    )];
+
+    const EXAMPLES_P2: &[(&str, u64)] = &[(
+        indoc! {"
+            paste
+            example
+            here
+        "},
         0,
     )];
 
     #[test]
     fn p1() {
-        for &(input, expected, _) in EXAMPLES {
+        for &(input, expected) in EXAMPLES_P1 {
             assert_eq!(part1(input), expected, "input: {input:?}");
         }
     }
@@ -40,7 +48,7 @@ mod tests {
     #[test]
     #[ignore = "pending part 2"]
     fn p2() {
-        for &(input, _, expected) in EXAMPLES {
+        for &(input, expected) in EXAMPLES_P2 {
             assert_eq!(part2(input), expected, "input: {input:?}");
         }
     }
