@@ -39,7 +39,7 @@ fn part2(input: &str) -> u64 {
 }
 
 fn main() {
-    let input = aoc2026::input!();
+    let input = aoc::input!();
     let t = std::time::Instant::now();
     println!("part 1: {}", part1(input));
     println!("part 2: {}", part2(input));

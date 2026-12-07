@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 /// Embeds inputs/<bin name>.txt into the binary at compile time.
 #[macro_export]
 macro_rules! input {
@@ -9,4 +11,14 @@ macro_rules! input {
             ".txt"
         ))
     };
+}
+
+pub fn num_or_panic<T>(s: &str) -> T
+where
+    T: FromStr,
+    T::Err: std::fmt::Debug,
+{
+    s.trim()
+        .parse()
+        .unwrap_or_else(|e| panic!("failed to parse {s:?}: {e:?}"))
 }
