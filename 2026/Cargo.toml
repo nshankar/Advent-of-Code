@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+anyhow = "1.0.105"
+nalgebra = "0.35.0"
 ndarray = "0.17.2"
 
 [profile.release]
